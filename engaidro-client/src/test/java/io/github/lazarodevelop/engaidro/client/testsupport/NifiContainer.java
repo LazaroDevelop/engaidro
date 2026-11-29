@@ -14,22 +14,26 @@
  * limitations under the License.
  */
 
-package io.github.lazarodevelop.engaidro.client;
+package io.github.lazarodevelop.engaidro.client.testsupport;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.ServerSocket;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.UUID;
 
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
@@ -40,27 +44,32 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 
 /**
- * A real Apache NiFi in Docker for integration tests.
+ * A real Apache NiFi in Docker for integration tests. Shared with other modules through the
+ * {@code engaidro-client} test-jar.
  * <p>
  * NiFi rejects requests whose {@code Host} header (including the port) is not listed in
- * {@code nifi.web.proxy.host}. A random Testcontainers port is only known after start, so a free host port is
- * picked up front and bound explicitly.
+ * {@code nifi.web.proxy.host}. A random Testcontainers port is only known after start, so free host ports are
+ * picked up front and bound explicitly: one listed in {@code nifi.web.proxy.host}, and one deliberately not
+ * listed, to reproduce NiFi's "421 Invalid Port Requested".
  */
-final class NifiContainer extends GenericContainer<NifiContainer> {
+public final class NifiContainer extends GenericContainer<NifiContainer> {
 
-    static final String IMAGE = "apache/nifi:2.13.0";
+    public static final String IMAGE = "apache/nifi:2.13.0";
 
     private static final int HTTPS_PORT = 8443;
 
     private final int hostPort;
 
+    private final int unlistedHostPort;
+
     private final String username = "admin";
 
     private final String password = "it-" + UUID.randomUUID();
 
-    NifiContainer() {
+    public NifiContainer() {
         super(IMAGE);
         this.hostPort = freePort();
+        this.unlistedHostPort = freePort();
         withEnv("SINGLE_USER_CREDENTIALS_USERNAME", this.username);
         withEnv("SINGLE_USER_CREDENTIALS_PASSWORD", this.password);
         withEnv("NIFI_WEB_HTTPS_HOST", "0.0.0.0");
@@ -69,27 +78,59 @@ final class NifiContainer extends GenericContainer<NifiContainer> {
         withEnv("NIFI_JVM_HEAP_INIT", "512m");
         withEnv("NIFI_JVM_HEAP_MAX", "1g");
         withCreateContainerCmdModifier((cmd) -> cmd.getHostConfig()
-            .withPortBindings(new PortBinding(Ports.Binding.bindPort(this.hostPort), ExposedPort.tcp(HTTPS_PORT))));
+            .withPortBindings(new PortBinding(Ports.Binding.bindPort(this.hostPort), ExposedPort.tcp(HTTPS_PORT)),
+                    new PortBinding(Ports.Binding.bindPort(this.unlistedHostPort), ExposedPort.tcp(HTTPS_PORT))));
         waitingFor(Wait.forLogMessage(".*Started Server on https.*", 1).withStartupTimeout(Duration.ofMinutes(4)));
     }
 
-    String baseUrl() {
+    /**
+     * Base URL of the REST API through the port NiFi accepts.
+     */
+    public String baseUrl() {
         return "https://localhost:" + this.hostPort + "/nifi-api";
     }
 
-    String username() {
+    /**
+     * Base URL through a port that reaches NiFi but is not listed in {@code nifi.web.proxy.host}.
+     */
+    public String unlistedPortBaseUrl() {
+        return "https://localhost:" + this.unlistedHostPort + "/nifi-api";
+    }
+
+    public String username() {
         return this.username;
     }
 
-    String password() {
+    public String password() {
         return this.password;
+    }
+
+    /**
+     * Returns NiFi's self-signed server certificate in PEM format, ready for a Spring Boot SSL bundle
+     * ({@code spring.ssl.bundle.pem.<name>.truststore.certificate}).
+     */
+    public String certificatePem() {
+        try (SSLSocket socket = (SSLSocket) trustAllSslContext().getSocketFactory().createSocket("localhost",
+                this.hostPort)) {
+            socket.startHandshake();
+            Certificate certificate = socket.getSession().getPeerCertificates()[0];
+            String base64 = Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII))
+                .encodeToString(certificate.getEncoded());
+            return "-----BEGIN CERTIFICATE-----\n" + base64 + "\n-----END CERTIFICATE-----\n";
+        }
+        catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+        catch (GeneralSecurityException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     /**
      * TEST ONLY: trusts any certificate, because NiFi generates a self-signed one at startup. Never use this
      * outside tests.
      */
-    static SSLContext trustAllSslContext() {
+    public static SSLContext trustAllSslContext() {
         try {
             SSLContext context = SSLContext.getInstance("TLS");
             context.init(null, new TrustManager[] { new TrustAllManager() }, null);
@@ -103,7 +144,7 @@ final class NifiContainer extends GenericContainer<NifiContainer> {
     /**
      * Calls the NiFi REST API directly, to create test fixtures the client itself cannot create.
      */
-    String rawPost(String path, String json) {
+    public String rawPost(String path, String json) {
         try (HttpClient http = HttpClient.newBuilder().sslContext(trustAllSslContext()).build()) {
             HttpResponse<String> response = http.send(HttpRequest.newBuilder(URI.create(baseUrl() + path))
                 .header("Authorization", "Bearer " + accessToken(http))
@@ -126,8 +167,8 @@ final class NifiContainer extends GenericContainer<NifiContainer> {
     }
 
     private String accessToken(HttpClient http) throws IOException, InterruptedException {
-        String form = "username=" + this.username + "&password="
-                + java.net.URLEncoder.encode(this.password, StandardCharsets.UTF_8);
+        String form = "username=" + URLEncoder.encode(this.username, StandardCharsets.UTF_8) + "&password="
+                + URLEncoder.encode(this.password, StandardCharsets.UTF_8);
         return http.send(HttpRequest.newBuilder(URI.create(baseUrl() + "/access/token"))
             .header("Content-Type", "application/x-www-form-urlencoded")
             .POST(HttpRequest.BodyPublishers.ofString(form))

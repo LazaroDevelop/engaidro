@@ -81,6 +81,12 @@ public final class NifiAutoConfiguration {
         return builder.build();
     }
 
+    @Bean
+    @ConditionalOnBooleanProperty("engaidro.startup.verify-connection")
+    NifiStartupVerifier nifiStartupVerifier(NifiClient nifiClient) {
+        return new NifiStartupVerifier(nifiClient);
+    }
+
     private static @Nullable String clientId(EngaidroProperties properties, Environment environment) {
         if (StringUtils.hasText(properties.getClientId())) {
             return properties.getClientId();
