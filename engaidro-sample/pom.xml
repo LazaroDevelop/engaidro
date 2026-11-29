@@ -21,14 +21,31 @@
     </properties>
 
     <dependencies>
+        <!-- The only dependency an application needs for NiFi -->
         <dependency>
             <groupId>io.github.lazarodevelop</groupId>
             <artifactId>engaidro-spring-boot-starter</artifactId>
         </dependency>
 
+        <!-- REST API of the sample -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <!-- /actuator/health, where EngAidro's NiFi health indicator shows up -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
