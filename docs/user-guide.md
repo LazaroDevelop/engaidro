@@ -125,7 +125,7 @@ result looks like. Run every command from the repository root.
 **Step 1: download the project.**
 
 ```shell
-git clone https://github.com/LazaroDevelop/engaidro.git
+git clone --branch v0.1.0 https://github.com/LazaroDevelop/engaidro.git
 ```
 
 ```shell
@@ -253,15 +253,21 @@ kept in a Docker volume; add `-v` to delete them too.
 
 ## 3. Install EngAidro
 
-EngAidro is not published to Maven Central yet. Until it is, build it once on your machine:
+EngAidro is not published to Maven Central yet. Until it is, build it once on your machine, from the repository
+you cloned in [section 2](#2-try-it-in-five-minutes-with-the-sample):
 
 ```shell
 ./mvnw install -DskipTests
 ```
 
 `install` builds every module and copies the jars to your local Maven repository (`~/.m2/repository`). From then
-on, any project on your machine can use EngAidro as a normal dependency. Run the command again after you pull a new
-version.
+on, any project on your machine can use EngAidro as a normal dependency.
+
+The `--branch v0.1.0` in `git clone` downloads the released version 0.1.0, which is the version your `pom.xml` will
+ask for in the next section. Without it you get `develop`, where work in progress lives under a `-SNAPSHOT`
+version. To move to a later release, check out its tag (`git fetch --tags`, then `git checkout v<version>`), run
+`install` again, and change the version in your `pom.xml`. The [releases page](https://github.com/LazaroDevelop/engaidro/releases)
+lists them all.
 
 To also run the tests, use `./mvnw install` instead. It takes a few minutes, and the integration tests need Docker
 running. On Linux they also need your user in the `docker` group (see [Set up your machine](#set-up-your-machine));
@@ -280,7 +286,7 @@ Add **one** dependency to your application's `pom.xml`:
 <dependency>
     <groupId>io.github.lazarodevelop</groupId>
     <artifactId>engaidro-spring-boot-starter</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
 </dependency>
 ```
 
@@ -290,7 +296,7 @@ That single dependency brings in:
 - `engaidro-spring-boot-autoconfigure`, the code that creates the client for you;
 - Spring's `RestClient` and Jackson, if your application did not have them already.
 
-Using Gradle? The equivalent is `implementation("io.github.lazarodevelop:engaidro-spring-boot-starter:0.1.0-SNAPSHOT")`,
+Using Gradle? The equivalent is `implementation("io.github.lazarodevelop:engaidro-spring-boot-starter:0.1.0")`,
 with `mavenLocal()` in your repositories.
 
 If you start your application now, it **fails on purpose** and tells you what is missing:
@@ -791,7 +797,7 @@ instead of the starter:
 <dependency>
     <groupId>io.github.lazarodevelop</groupId>
     <artifactId>engaidro-client</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
 </dependency>
 ```
 

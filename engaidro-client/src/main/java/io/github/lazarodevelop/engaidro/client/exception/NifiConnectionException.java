@@ -16,6 +16,17 @@
 
 package io.github.lazarodevelop.engaidro.client.exception;
 
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
+import java.net.http.HttpTimeoutException;
+import java.nio.channels.UnresolvedAddressException;
+import java.util.Locale;
+
+import javax.net.ssl.SSLException;
+
+import org.jspecify.annotations.Nullable;
+
 /**
  * Thrown when NiFi cannot be reached at all: connection refused, timeout, unknown host, or a failed
  * TLS handshake (for example, an untrusted certificate).
@@ -27,7 +38,7 @@ public class NifiConnectionException extends NifiClientException {
     private final String baseUrl;
 
     public NifiConnectionException(String baseUrl, Throwable cause) {
-        super("Could not connect to Apache NiFi at " + baseUrl + ": " + rootCauseMessage(cause), cause);
+        super("Could not connect to Apache NiFi at " + baseUrl + ": " + describe(cause), cause);
         this.baseUrl = baseUrl;
     }
 
@@ -38,12 +49,58 @@ public class NifiConnectionException extends NifiClientException {
         return this.baseUrl;
     }
 
-    private static String rootCauseMessage(Throwable throwable) {
-        Throwable root = throwable;
-        while (root.getCause() != null && root.getCause() != root) {
-            root = root.getCause();
+    /**
+     * Describes the failure in plain words. The low-level exceptions are not always helpful on their own: the JDK
+     * HTTP client reports a refused connection on Windows as a {@code ConnectException} without a message, caused by
+     * a {@code ClosedChannelException}.
+     */
+    private static String describe(Throwable cause) {
+        if (find(cause, SSLException.class) != null) {
+            return "the TLS handshake failed (" + deepestMessage(cause) + ")";
         }
-        String message = root.getMessage();
-        return (message != null && !message.isBlank()) ? message : root.getClass().getSimpleName();
+        if (find(cause, UnknownHostException.class) != null || find(cause, UnresolvedAddressException.class) != null) {
+            return "the host name could not be resolved";
+        }
+        if (find(cause, HttpTimeoutException.class) != null || find(cause, SocketTimeoutException.class) != null) {
+            return "it did not respond in time";
+        }
+        ConnectException connectFailure = find(cause, ConnectException.class);
+        if (connectFailure != null) {
+            String message = connectFailure.getMessage();
+            return (message == null || message.isBlank() || message.toLowerCase(Locale.ROOT).contains("refused"))
+                    ? "the connection was refused (is NiFi running and listening on that host and port?)"
+                    : "the connection failed (" + message + ")";
+        }
+        return deepestMessage(cause);
+    }
+
+    private static <T extends Throwable> @Nullable T find(Throwable throwable, Class<T> type) {
+        for (Throwable current = throwable; current != null; current = current.getCause()) {
+            if (type.isInstance(current)) {
+                return type.cast(current);
+            }
+            if (current.getCause() == current) {
+                break;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns the message closest to the root cause, skipping exceptions that have none.
+     */
+    private static String deepestMessage(Throwable throwable) {
+        @Nullable String message = null;
+        Throwable last = throwable;
+        for (Throwable current = throwable; current != null; current = current.getCause()) {
+            if (current.getMessage() != null && !current.getMessage().isBlank()) {
+                message = current.getMessage();
+            }
+            last = current;
+            if (current.getCause() == current) {
+                break;
+            }
+        }
+        return (message != null) ? message : last.getClass().getSimpleName();
     }
 }

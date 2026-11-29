@@ -110,6 +110,7 @@ class ErrorHandlingTests {
         assertThatExceptionOfType(NifiConnectionException.class)
             .isThrownBy(() -> client.system().about())
             .satisfies((ex) -> assertThat(ex.getBaseUrl()).isEqualTo(baseUrl))
-            .withMessageStartingWith("Could not connect to Apache NiFi at " + baseUrl);
+            .withMessage("Could not connect to Apache NiFi at " + baseUrl + ": the connection was refused "
+                    + "(is NiFi running and listening on that host and port?)");
     }
 }
