@@ -34,6 +34,6 @@ A scheduled poller compares `/flow/status` snapshots and publishes Spring `Appli
 
 ## Proposal
 
-1. v0.1 stays synchronous. The client API is designed so that operations are explicit command objects internally, which makes B and C additive later.
+1. v0.1 stays synchronous. Its operations target a desired state (`start`, `stop`, `enable`, `disable`) rather than toggling one, so they are idempotent and can later be driven by messages without changes to the client API.
 2. Next, add A1, which is small and needs no new dependencies.
 3. After that, add B and C in a separate opt-in module, conditional on Spring Cloud Stream being on the classpath and `engaidro.messaging.enabled=true`.

@@ -1,0 +1,27 @@
+# Local Apache NiFi for development and the sample application.
+# The credentials below are throwaway development values. Never reuse them anywhere else.
+#
+#   docker compose -f engaidro-sample/compose.yaml up -d
+#   UI: https://localhost:8443/nifi  (self-signed certificate)
+services:
+  nifi:
+    image: apache/nifi:2.13.0
+    container_name: engaidro-nifi
+    hostname: nifi
+    ports:
+      - "8443:8443"
+    environment:
+      # Listen on every interface, so localhost works inside and outside the container
+      NIFI_WEB_HTTPS_HOST: "0.0.0.0"
+      NIFI_WEB_HTTPS_PORT: "8443"
+      NIFI_WEB_PROXY_HOST: "localhost:8443"
+      SINGLE_USER_CREDENTIALS_USERNAME: "admin"
+      SINGLE_USER_CREDENTIALS_PASSWORD: "GdBKvNLbXxQKgFMr04eG"
+      NIFI_JVM_HEAP_INIT: "512m"
+      NIFI_JVM_HEAP_MAX: "1g"
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -ksf -o /dev/null https://localhost:8443/nifi/ || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
