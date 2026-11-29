@@ -115,16 +115,22 @@ NiFi keeps running on its own. EngAidro only configures, inside your application
 
 ## Quick start
 
-The [user guide](docs/user-guide.md) covers each step in detail, including how to get NiFi's certificate.
+The [user guide](docs/user-guide.md) covers each step in detail, including how to set up Linux, Windows or macOS
+and how to get NiFi's certificate. These commands are the same in a Linux or macOS terminal and in Windows
+PowerShell.
 
 **1. Install EngAidro locally.** It is not on Maven Central yet:
 
-```powershell
+```shell
 git clone https://github.com/LazaroDevelop/engaidro.git
 ```
 
-```powershell
-cd engaidro; ./mvnw install -DskipTests
+```shell
+cd engaidro
+```
+
+```shell
+./mvnw install -DskipTests
 ```
 
 **2. Add the starter** to your application's `pom.xml`:
@@ -308,7 +314,8 @@ EngAidro manages NiFi's **control plane**: it does from code what an operator do
 | Java | 21 or later |
 | Spring Boot | 4.1.x |
 | Apache NiFi | 2.x (tested against 2.13.0) |
-| Docker | Only for the sample application and the integration tests |
+| Operating system | Linux, Windows or macOS. CI builds and tests on Linux (Ubuntu) |
+| Docker | Only for the sample application and the integration tests. On Linux, Docker Engine with the Compose plugin, used from the terminal; on Windows and macOS, Docker Desktop. See [Set up your machine](docs/user-guide.md#set-up-your-machine) |
 
 ## State of the art
 
@@ -342,12 +349,13 @@ These are open. Pick one, open an issue to discuss it, and send a pull request.
 
 ## Contributing
 
-```powershell
+```shell
 ./mvnw verify
 ```
 
 `verify` runs the unit tests and the integration tests. The integration tests start a real NiFi in Docker and are
-skipped when Docker is not running.
+skipped when Docker is not reachable. On Linux, your user must be in the `docker` group for Testcontainers to reach
+Docker ([how](docs/user-guide.md#set-up-your-machine)).
 
 - **Branches** follow [Gitflow](https://nvie.com/posts/a-successful-git-branching-model/): work on
   `feature/<name>` from `develop`; `main` only receives releases.

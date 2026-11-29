@@ -874,6 +874,31 @@ flowchart LR
     ok -->|no| failed["Check fails"]
 ```
 
+### Why it builds the same on Linux, Windows and macOS
+
+Java code runs on any system, but the files around it do not always: a shell script with Windows line endings fails
+on Linux, and a script without its executable flag cannot be run. Four details keep the project portable:
+
+| Detail | Problem it avoids |
+|---|---|
+| `.gitattributes` stores every text file with Unix line endings (LF), except `.cmd` and `.bat` files, which keep Windows ones (CRLF) | `./mvnw` failing on Linux with `/usr/bin/env: 'sh\r': No such file or directory` after someone edits it on Windows |
+| `mvnw` and the `.sh` scripts are stored in Git with the executable flag | `Permission denied` when a Linux user runs them right after `git clone` |
+| Two wrappers: `mvnw` (shell, for Linux and macOS) and `mvnw.cmd` (for Windows) | The same `./mvnw` command works in a Linux terminal and in PowerShell, which runs `mvnw.cmd` |
+| Two certificate scripts: `export-nifi-certificate.sh` (openssl) and `export-nifi-certificate.ps1` (.NET) | Windows rarely has openssl; Linux has no PowerShell by default |
+
+```mermaid
+flowchart LR
+    cmd["./mvnw install"] --> os{"Which system?"}
+    os -->|"Linux, macOS"| sh["mvnw<br/>(shell script, LF, executable)"]
+    os -->|"Windows PowerShell"| win["mvnw.cmd"]
+    sh --> maven["Maven 3.9.16<br/>from .mvn/wrapper"]
+    win --> maven
+    maven --> same["Same build, same result"]
+```
+
+Linux is also the reference system: GitHub Actions runs every build on `ubuntu-latest`, where Docker is available
+without Docker Desktop, so the integration tests against a real NiFi run there on every push.
+
 ## 24. How it is versioned and released
 
 The repository follows **Gitflow**:
