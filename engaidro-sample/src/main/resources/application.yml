@@ -1,3 +1,7 @@
 spring:
   application:
     name: engaidro-sample
+
+engaidro:
+  # The local NiFi from compose.yaml
+  base-url: https://localhost:8443/nifi-api

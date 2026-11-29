@@ -139,8 +139,8 @@ public class EngaidroProperties implements Validator {
 
     private static void validateBaseUrl(@Nullable String baseUrl, Errors errors) {
         if (!StringUtils.hasText(baseUrl)) {
-            errors.rejectValue("baseUrl", "required",
-                    "must be set to the NiFi REST API URL, for example https://localhost:8443/nifi-api");
+            // Not an error here: a custom NifiConnectionDetails bean may provide the URL instead.
+            // PropertiesNifiConnectionDetails reports it when the properties are actually used.
             return;
         }
         String lower = baseUrl.strip().toLowerCase(Locale.ROOT);

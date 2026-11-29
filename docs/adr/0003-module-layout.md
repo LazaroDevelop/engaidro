@@ -39,4 +39,5 @@ Registration files in `engaidro-spring-boot-autoconfigure`:
 
 - Dependencies point inward. The client can be tested and used without Spring Boot.
 - Every bean the auto-configuration creates is `@ConditionalOnMissingBean`, so applications can replace any of them.
-- `NifiConnectionDetails` follows Spring Boot's `ConnectionDetails` pattern, which leaves room for Testcontainers and Docker Compose service connections later.
+- `NifiConnectionDetails` follows Spring Boot's `ConnectionDetails` pattern, which leaves room for Testcontainers and Docker Compose service connections later. Because a custom `NifiConnectionDetails` bean makes `engaidro.base-url` unnecessary, the "base URL is required" check lives in `PropertiesNifiConnectionDetails`, not in the properties validation. It throws Spring Boot's `InvalidConfigurationPropertyValueException`, which Boot's own failure analyzer reports.
+- `NifiAutoConfiguration` runs after Spring Boot's `SslAutoConfiguration` and `RestClientAutoConfiguration`. It starts from Boot's `RestClient.Builder` when one exists, so `RestClientCustomizer` beans and HTTP client observations apply to NiFi calls too.
