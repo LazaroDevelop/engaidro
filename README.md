@@ -2,7 +2,7 @@
 
 **Spring Boot starter for [Apache NiFi](https://nifi.apache.org/)**
 
-> **Status:** design phase — no release yet.
+> **Status:** feature-complete for v0.1, not released yet. Try it with the [sample application](engaidro-sample/README.md).
 
 EngAidro auto-configures a client that orchestrates a running Apache NiFi instance through its REST API.
 
@@ -46,13 +46,16 @@ NiFi always runs as its own process. EngAidro configures a client inside your ap
 engaidro/                                  parent POM (versions, module list)
 ├── engaidro-client/                       NiFi REST API client; no Spring Boot dependency
 ├── engaidro-spring-boot-autoconfigure/    @AutoConfiguration, properties, health, failure analyzers
-├── engaidro-spring-boot-starter/          dependency aggregator (POM only, no code)
-└── engaidro-sample/                       example application + Docker Compose NiFi
+├── engaidro-spring-boot-starter/          dependency aggregator (jar without code)
+└── engaidro-sample/                       example REST application + Docker Compose NiFi
 ```
 
 Dependencies point inward: `sample → starter → autoconfigure → client`. See [ADR-0003](docs/adr/0003-module-layout.md).
 
-## Getting started (planned)
+## Getting started
+
+Until the first release is published, install the modules locally with `./mvnw install -DskipTests`. Then add the
+starter:
 
 ```xml
 <dependency>
@@ -62,26 +65,67 @@ Dependencies point inward: `sample → starter → autoconfigure → client`. Se
 </dependency>
 ```
 
+Point it at NiFi and trust NiFi's certificate:
+
 ```yaml
+spring:
+  ssl:
+    bundle:
+      pem:
+        nifi:
+          truststore:
+            certificate: classpath:nifi.pem    # NiFi's certificate, or the CA that issued it
+
 engaidro:
-  enabled: true                                # turn EngAidro off without removing the dependency
   base-url: https://localhost:8443/nifi-api    # required
   auth:
     type: single-user                          # none | single-user | bearer | mtls
     username: admin
     password: ${NIFI_PASSWORD}
-    token:                                     # only for type=bearer
   ssl:
-    bundle: nifi                               # name of a spring.ssl.bundle.* entry
-  connect-timeout: 5s
-  read-timeout: 30s
-  startup:
-    verify-connection: false                   # fail application startup if NiFi is unreachable
+    bundle: nifi                               # name of the spring.ssl.bundle entry above
+```
 
-management:
-  health:
-    nifi:
-      enabled: true
+Inject `NifiClient` wherever you need it. If Actuator is present, `/actuator/health` gains a `nifi` component.
+
+### All properties
+
+| Property | Default | Description |
+|---|---|---|
+| `engaidro.enabled` | `true` | Turns EngAidro off without removing the dependency |
+| `engaidro.base-url` | — | NiFi REST API URL; `/nifi-api` is appended if the URL has no path |
+| `engaidro.auth.type` | `none` | `none`, `single-user`, `bearer` or `mtls` |
+| `engaidro.auth.username` / `password` | — | Single-user credentials |
+| `engaidro.auth.token` | — | Bearer token |
+| `engaidro.ssl.bundle` | — | Spring Boot SSL bundle with NiFi's trust material (and the client key for `mtls`) |
+| `engaidro.connect-timeout` | `5s` | Maximum time to connect |
+| `engaidro.read-timeout` | `30s` | Maximum time to wait for a response |
+| `engaidro.client-id` | `engaidro-${spring.application.name}` | Author NiFi records for changes |
+| `engaidro.startup.verify-connection` | `false` | Call NiFi during startup and fail with an explanation if it cannot be used |
+| `management.health.nifi.enabled` | `true` | NiFi health indicator |
+
+### Customizing
+
+- Declare your own `NifiClient` bean and the auto-configured one backs off.
+- Declare a `NifiClientBuilderCustomizer` bean to adjust the client (headers, interceptors) without replacing it.
+- Declare a `NifiConnectionDetails` bean to take the URL and credentials from somewhere other than properties.
+- `RestClientCustomizer` beans and Spring Boot's HTTP client observations apply to NiFi calls as well.
+
+### When something is wrong
+
+With `engaidro.startup.verify-connection=true`, misconfiguration stops the application with an explanation instead
+of a stack trace. Untrusted or mismatched certificates, refused connections, timeouts, wrong credentials, missing
+permissions, and host names or ports NiFi does not accept are all covered. For example:
+
+```
+Description:
+Apache NiFi at 'https://localhost:8443/nifi-api' presented a TLS certificate that this application does not
+trust. NiFi generates a self-signed certificate unless it is given one.
+
+Action:
+Trust NiFi's certificate with an SSL bundle and reference the bundle from EngAidro, for example:
+    spring.ssl.bundle.pem.nifi.truststore.certificate=classpath:nifi.pem
+    engaidro.ssl.bundle=nifi
 ```
 
 ## Requirements

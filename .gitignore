@@ -36,3 +36,6 @@ Thumbs.db
 .env
 *.local.yml
 *.local.yaml
+
+# Sample: NiFi certificate exported by engaidro-sample/scripts/export-nifi-certificate.*
+engaidro-sample/config/
