@@ -1,0 +1,34 @@
+{
+  "hints": [
+    {
+      "name": "engaidro.auth.type",
+      "values": [
+        {
+          "value": "none",
+          "description": "No authentication, for NiFi running over plain HTTP without security."
+        },
+        {
+          "value": "single-user",
+          "description": "NiFi single-user login with engaidro.auth.username and engaidro.auth.password."
+        },
+        {
+          "value": "bearer",
+          "description": "A bearer token from engaidro.auth.token, sent with every request."
+        },
+        {
+          "value": "mtls",
+          "description": "Mutual TLS with the client certificate in the SSL bundle named by engaidro.ssl.bundle."
+        }
+      ]
+    },
+    {
+      "name": "engaidro.base-url",
+      "values": [
+        {
+          "value": "https://localhost:8443/nifi-api",
+          "description": "Local NiFi 2.x with its default HTTPS port."
+        }
+      ]
+    }
+  ]
+}
