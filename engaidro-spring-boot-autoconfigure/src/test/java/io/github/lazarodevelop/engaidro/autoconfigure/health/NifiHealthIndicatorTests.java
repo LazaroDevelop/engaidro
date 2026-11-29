@@ -66,6 +66,6 @@ class NifiHealthIndicatorTests {
         assertThat(health.getStatus()).isEqualTo(Status.DOWN);
         assertThat(health.getDetails().get("error")).asString()
             .contains("NifiConnectionException")
-            .contains("Connection refused");
+            .contains("the connection was refused");
     }
 }

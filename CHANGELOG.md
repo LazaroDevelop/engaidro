@@ -22,7 +22,8 @@ First release. Built and tested against Spring Boot 4.1.2, Java 21 and Apache Ni
     supplied) and mutual TLS;
   - NiFi revisions handled for the caller, with one retry on a concurrent modification;
   - a typed exception hierarchy (`NifiConnectionException`, `NifiAuthenticationException`,
-    `NifiNotFoundException`, `NifiConflictException`, `NifiApiException`) that hides HTTP and JSON details.
+    `NifiNotFoundException`, `NifiConflictException`, `NifiApiException`) that hides HTTP and JSON details and
+    describes connection failures in plain words (refused, timed out, unknown host, TLS handshake).
 - **`engaidro-spring-boot-autoconfigure`**, the auto-configuration:
   - a `NifiClient` bean configured from `engaidro.*` properties, validated at startup;
   - TLS through Spring Boot SSL bundles (`engaidro.ssl.bundle`);
