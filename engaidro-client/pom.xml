@@ -77,6 +77,23 @@
 
     <build>
         <plugins>
+            <!-- Publishes the test support classes (NifiContainer) as engaidro-client-tests.jar for other modules -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                        <configuration>
+                            <includes>
+                                <include>io/github/lazarodevelop/engaidro/client/testsupport/**</include>
+                            </includes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- Runs *IT classes (integration tests against a real NiFi) during "verify" -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

@@ -1,0 +1,5 @@
+# Failure analyzers: explain startup failures caused by Apache NiFi connection problems
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+io.github.lazarodevelop.engaidro.autoconfigure.diagnostics.NifiAuthenticationFailureAnalyzer,\
+io.github.lazarodevelop.engaidro.autoconfigure.diagnostics.NifiConnectionFailureAnalyzer,\
+io.github.lazarodevelop.engaidro.autoconfigure.diagnostics.NifiHostRejectedFailureAnalyzer

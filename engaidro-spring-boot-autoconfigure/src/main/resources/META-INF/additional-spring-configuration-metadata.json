@@ -1,4 +1,12 @@
 {
+  "properties": [
+    {
+      "name": "management.health.nifi.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Whether to enable the Apache NiFi health check.",
+      "defaultValue": true
+    }
+  ],
   "hints": [
     {
       "name": "engaidro.auth.type",

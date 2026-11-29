@@ -16,14 +16,22 @@
 
 package io.github.lazarodevelop.engaidro.client.exception;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
  * Thrown when NiFi answered, but with an HTTP error status.
  * <p>
- * NiFi returns error details as plain text; they are kept in {@link #getResponseBody()}.
+ * NiFi returns error details as plain text, or as an HTML page when its web server rejects the request before
+ * it reaches the API. The raw body is kept in {@link #getResponseBody()}; {@link #getReason()} gives a short
+ * version.
  */
 public class NifiApiException extends NifiClientException {
 
     private static final int MAX_BODY_IN_MESSAGE = 500;
+
+    private static final Pattern HTML_TITLE = Pattern.compile("<title>(.*?)</title>",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
     private final int statusCode;
 
@@ -69,9 +77,25 @@ public class NifiApiException extends NifiClientException {
         return this.responseBody;
     }
 
+    /**
+     * Returns a one-line explanation of the error: the plain-text body, or the title of an HTML error page (which
+     * NiFi's web server produces for rejected host names and ports).
+     */
+    public String getReason() {
+        return reasonOf(this.responseBody);
+    }
+
     private static String buildMessage(int statusCode, String method, String uri, String body) {
-        String detail = body.isBlank() ? "(no details)" : abbreviate(body.strip());
-        return "Apache NiFi returned HTTP " + statusCode + " for " + method + " " + uri + ": " + detail;
+        return "Apache NiFi returned HTTP " + statusCode + " for " + method + " " + uri + ": " + reasonOf(body);
+    }
+
+    private static String reasonOf(String body) {
+        String stripped = body.strip();
+        if (stripped.isEmpty()) {
+            return "(no details)";
+        }
+        Matcher title = HTML_TITLE.matcher(stripped);
+        return title.find() ? title.group(1).strip() : abbreviate(stripped);
     }
 
     private static String abbreviate(String text) {

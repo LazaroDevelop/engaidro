@@ -1,1 +1,2 @@
 io.github.lazarodevelop.engaidro.autoconfigure.NifiAutoConfiguration
+io.github.lazarodevelop.engaidro.autoconfigure.health.NifiHealthContributorAutoConfiguration

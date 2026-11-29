@@ -26,6 +26,7 @@ import io.github.lazarodevelop.engaidro.client.exception.NifiNotFoundException;
 import io.github.lazarodevelop.engaidro.client.model.ControllerService;
 import io.github.lazarodevelop.engaidro.client.model.ControllerServiceState;
 import io.github.lazarodevelop.engaidro.client.model.ProcessGroup;
+import io.github.lazarodevelop.engaidro.client.testsupport.NifiContainer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;

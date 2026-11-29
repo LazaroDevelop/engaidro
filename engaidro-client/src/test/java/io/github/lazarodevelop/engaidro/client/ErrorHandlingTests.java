@@ -68,15 +68,24 @@ class ErrorHandlingTests {
     @Test
     void misdirectedRequestIsReportedWithItsStatus() {
         // NiFi answers 421 when the Host header is not in nifi.web.proxy.host
+        // NiFi's web server answers with an HTML page, as captured from NiFi 2.13.0
         this.nifi.server.expect(requestTo(url("/flow/about")))
-            .andRespond(withStatus(HttpStatus.valueOf(421)).contentType(MediaType.TEXT_PLAIN)
-                .body("Invalid SNI"));
+            .andRespond(withStatus(HttpStatus.valueOf(421)).contentType(MediaType.TEXT_HTML)
+                .body("""
+                        <html>
+                        <head><title>Error 421 Invalid Port Requested</title></head>
+                        <body><h2>HTTP ERROR 421 Invalid Port Requested</h2></body>
+                        </html>
+                        """));
 
         assertThatExceptionOfType(NifiApiException.class)
             .isThrownBy(() -> this.nifi.client.system().about())
-            .satisfies((ex) -> assertThat(ex.getStatusCode()).isEqualTo(421))
-            .withMessageContaining("HTTP 421")
-            .withMessageContaining("Invalid SNI");
+            .satisfies((ex) -> {
+                assertThat(ex.getStatusCode()).isEqualTo(421);
+                assertThat(ex.getReason()).isEqualTo("Error 421 Invalid Port Requested");
+                assertThat(ex.getResponseBody()).contains("<html>");
+            })
+            .withMessageEndingWith("/flow/about: Error 421 Invalid Port Requested");
     }
 
     @Test
