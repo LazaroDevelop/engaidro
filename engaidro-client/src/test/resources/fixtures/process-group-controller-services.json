@@ -1,0 +1,46 @@
+{
+  "currentTime": "20:15:24 UTC",
+  "controllerServices": [
+    {
+      "revision": {
+        "version": 1
+      },
+      "id": "28f29eb1-01a2-1000-5a5b-7373864e0f0f",
+      "uri": "https://localhost:8443/nifi-api/controller-services/28f29eb1-01a2-1000-5a5b-7373864e0f0f",
+      "permissions": {
+        "canRead": true,
+        "canWrite": true
+      },
+      "parentGroupId": "28f29b6b-01a2-1000-2b22-783891e87edb",
+      "component": {
+        "id": "28f29eb1-01a2-1000-5a5b-7373864e0f0f",
+        "parentGroupId": "28f29b6b-01a2-1000-2b22-783891e87edb",
+        "name": "json-reader",
+        "type": "org.apache.nifi.json.JsonTreeReader",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-record-serialization-services-nar",
+          "version": "2.13.0"
+        },
+        "comments": "",
+        "state": "DISABLED",
+        "persistsState": false,
+        "restricted": false,
+        "deprecated": false,
+        "multipleVersionsAvailable": false,
+        "supportsSensitiveDynamicProperties": false,
+        "validationStatus": "VALID",
+        "bulletinLevel": "WARN",
+        "extensionMissing": false
+      },
+      "operatePermissions": {
+        "canRead": true,
+        "canWrite": true
+      },
+      "status": {
+        "runStatus": "DISABLED",
+        "validationStatus": "VALID"
+      }
+    }
+  ]
+}
