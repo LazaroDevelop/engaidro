@@ -36,8 +36,10 @@ $base64 = [Convert]::ToBase64String($certificate.RawData)
 $lines = for ($i = 0; $i -lt $base64.Length; $i += 64) { $base64.Substring($i, [Math]::Min(64, $base64.Length - $i)) }
 $pem = "-----BEGIN CERTIFICATE-----`n$($lines -join "`n")`n-----END CERTIFICATE-----`n"
 
-New-Item -ItemType Directory -Force -Path (Split-Path $OutFile) | Out-Null
-[System.IO.File]::WriteAllText([System.IO.Path]::GetFullPath($OutFile), $pem, [System.Text.Encoding]::ASCII)
+# Resolve relative paths against the PowerShell location (not the .NET process directory)
+$target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutFile)
+New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+[System.IO.File]::WriteAllText($target, $pem, [System.Text.Encoding]::ASCII)
 
-Write-Host "Saved $($certificate.Subject) to $([System.IO.Path]::GetFullPath($OutFile))"
+Write-Host "Saved $($certificate.Subject) to $target"
 Write-Host "SHA-256 fingerprint: $($certificate.GetCertHashString([System.Security.Cryptography.HashAlgorithmName]::SHA256))"
