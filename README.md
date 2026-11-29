@@ -39,6 +39,7 @@ class PipelineService {
 | **[How it works](docs/how-it-works.md)** | You want to understand how a Spring Boot starter works and how EngAidro is built, with diagrams |
 | [Sample application](engaidro-sample/README.md) | You want to try EngAidro against a local NiFi in five minutes |
 | [Architecture decisions](docs/adr/) | You want to know why something was designed the way it is |
+| [Changelog](CHANGELOG.md) | You want to know what changed in each version |
 
 ## Table of contents
 
@@ -122,7 +123,7 @@ PowerShell.
 **1. Install EngAidro locally.** It is not on Maven Central yet:
 
 ```shell
-git clone https://github.com/LazaroDevelop/engaidro.git
+git clone --branch v0.1.0 https://github.com/LazaroDevelop/engaidro.git
 ```
 
 ```shell
@@ -139,7 +140,7 @@ cd engaidro
 <dependency>
     <groupId>io.github.lazarodevelop</groupId>
     <artifactId>engaidro-spring-boot-starter</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
 </dependency>
 ```
 
