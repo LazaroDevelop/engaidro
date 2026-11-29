@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.lazarodevelop</groupId>
+        <artifactId>engaidro-parent</artifactId>
+        <version>0.1.0</version>
+    </parent>
+
+    <artifactId>engaidro-spring-boot-autoconfigure</artifactId>
+    <name>EngAidro Spring Boot Auto-Configuration</name>
+    <description>Spring Boot auto-configuration for the EngAidro Apache NiFi client</description>
+
+    <properties>
+        <automatic-module-name>io.github.lazarodevelop.engaidro.autoconfigure</automatic-module-name>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.github.lazarodevelop</groupId>
+            <artifactId>engaidro-client</artifactId>
+        </dependency>
+        <!-- @AutoConfiguration, @Conditional*, @ConfigurationProperties and property binding -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+        </dependency>
+        <!--
+            Generates META-INF/spring-configuration-metadata.json at compile time (IDE auto-completion).
+            Optional: it is only needed while compiling this module, never by applications.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <!--
+            Health contributor API. Optional: the NiFi health indicator is only configured when the application
+            itself has Actuator (which brings this module) on its classpath.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-health</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Spring Boot's RestClient auto-configuration, to test that its RestClient.Builder is reused -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-restclient</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Real NiFi for integration tests: NifiContainer from the client test-jar, plus Testcontainers -->
+        <dependency>
+            <groupId>io.github.lazarodevelop</groupId>
+            <artifactId>engaidro-client</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <!-- Declared explicitly: newer JDKs no longer pick up annotation processors from the classpath -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.springframework.boot</groupId>
+                            <artifactId>spring-boot-configuration-processor</artifactId>
+                            <version>${spring-boot.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <!-- Runs *IT classes (diagnostics against a real NiFi) during "verify" -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

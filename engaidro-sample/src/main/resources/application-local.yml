@@ -1,0 +1,24 @@
+# Profile for the local NiFi started with compose.yaml.
+spring:
+  config:
+    # NIFI_USERNAME and NIFI_PASSWORD, shared with compose.yaml. Paths are relative to the working directory,
+    # which is engaidro-sample when started with "./mvnw -pl engaidro-sample spring-boot:run".
+    import: "optional:file:.env[.properties]"
+  ssl:
+    bundle:
+      pem:
+        nifi:
+          truststore:
+            # Exported by scripts/export-nifi-certificate.ps1 (or .sh)
+            certificate: "file:config/nifi.pem"
+
+engaidro:
+  auth:
+    type: single-user
+    username: ${NIFI_USERNAME:admin}
+    password: ${NIFI_PASSWORD}
+  ssl:
+    bundle: nifi
+  startup:
+    # Fail fast with a clear explanation if NiFi is down or misconfigured
+    verify-connection: true

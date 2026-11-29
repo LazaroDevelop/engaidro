@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.lazarodevelop</groupId>
+        <artifactId>engaidro-parent</artifactId>
+        <version>0.1.0</version>
+    </parent>
+
+    <!--
+        A starter holds no code. It only aggregates dependencies, so applications need a single
+        coordinate. Packaged as a jar (like Spring Boot's own starters) so it can be declared as a
+        regular dependency without <type>pom</type>.
+    -->
+    <artifactId>engaidro-spring-boot-starter</artifactId>
+    <name>EngAidro Spring Boot Starter</name>
+    <description>Starter for orchestrating Apache NiFi from Spring Boot applications</description>
+
+    <properties>
+        <automatic-module-name>io.github.lazarodevelop.engaidro.starter</automatic-module-name>
+    </properties>
+
+    <dependencies>
+        <!--
+            Spring Boot's RestClient starter: includes spring-boot-starter and Jackson, and provides the
+            RestClient.Builder (with observability) that EngAidro builds on.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-restclient</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.lazarodevelop</groupId>
+            <artifactId>engaidro-spring-boot-autoconfigure</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.lazarodevelop</groupId>
+            <artifactId>engaidro-client</artifactId>
+        </dependency>
+    </dependencies>
+</project>
