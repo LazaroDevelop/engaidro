@@ -88,8 +88,9 @@ class EngaidroPropertiesTests {
     }
 
     @Test
-    void missingBaseUrlFailsStartup() {
-        this.runner.run((context) -> assertInvalid(context, "baseUrl", "must be set to the NiFi REST API URL"));
+    void missingBaseUrlIsAllowedWhenBinding() {
+        // A custom NifiConnectionDetails bean can supply the URL; see NifiAutoConfigurationTests
+        this.runner.run((context) -> assertThat(context).hasNotFailed());
     }
 
     @Test
