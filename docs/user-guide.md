@@ -26,15 +26,84 @@ If you would rather understand the internals first, read [How it works](how-it-w
 
 ### What you need
 
+EngAidro works on **Linux, Windows and macOS**. Every build on GitHub runs on Linux (Ubuntu).
+
 | Tool | Why | Check |
 |---|---|---|
 | Java 21 or later | EngAidro and Spring Boot 4 need it | `java -version` |
 | Git | To download EngAidro | `git --version` |
-| Docker Desktop | Only to run a local NiFi (the sample and the integration tests use it) | `docker --version` |
+| Docker with Compose | Only to run a local NiFi (the sample and the integration tests use it) | `docker compose version` |
 | A Spring Boot 4.1 application | The application that will control NiFi. Create one at [start.spring.io](https://start.spring.io) if you have none | — |
 
 You do **not** need to install Maven: the project includes the Maven Wrapper (`mvnw`), which downloads the right
 Maven version the first time you use it.
+
+### Set up your machine
+
+Skip the steps for anything that the *Check* column above already shows as installed.
+
+**Linux.** On Linux, Docker is a system service that you use from the terminal; you do not need Docker Desktop. The
+commands below are for Ubuntu and Debian; other distributions have the same packages under similar names.
+
+1. Install Java and Git:
+
+   ```bash
+   sudo apt update && sudo apt install -y openjdk-21-jdk git curl openssl
+   ```
+
+   On Fedora, use `sudo dnf install java-21-openjdk-devel git curl openssl`. If your distribution has no Java 21
+   package (Debian 12, for example, stops at 17), install Java with [SDKMAN!](https://sdkman.io) instead, which
+   works on any distribution: `sdk list java` shows the available builds, and
+   `sdk install java <identifier>` installs one, for example the newest `21.x.y-tem` (Temurin 21).
+
+2. Install Docker Engine and its Compose plugin. Docker's convenience script detects your distribution and adds
+   Docker's own package repository, which is the quickest way on a developer machine:
+
+   ```bash
+   curl -fsSL https://get.docker.com -o get-docker.sh && sudo sh get-docker.sh
+   ```
+
+   If you prefer to add the repository yourself, or the machine is a server, follow
+   [Install Docker Engine](https://docs.docker.com/engine/install/) for your distribution. Avoid mixing these
+   packages with your distribution's own Docker packages (`docker.io`, `docker-compose`), which may conflict
+   with them.
+
+3. Make sure the Docker service is running, and that it starts with the machine:
+
+   ```bash
+   sudo systemctl enable --now docker
+   ```
+
+4. Let your user run Docker without `sudo`. Testcontainers, which runs the integration tests, needs this:
+
+   ```bash
+   sudo usermod -aG docker $USER
+   ```
+
+   Log out and back in (or run `newgrp docker` in the current terminal) for the change to apply. Members of the
+   `docker` group have root-level control of the machine; on a shared machine, read Docker's
+   [post-installation steps](https://docs.docker.com/engine/install/linux-postinstall/) first, which also describe
+   rootless mode.
+
+5. Check: `docker run --rm hello-world` prints "Hello from Docker!" without `sudo`.
+
+**Windows.** Install a JDK 21 (for example [Eclipse Temurin](https://adoptium.net), or
+`winget install EclipseAdoptium.Temurin.21.JDK`), [Git for Windows](https://git-scm.com) and
+[Docker Desktop](https://www.docker.com/products/docker-desktop/). Start Docker Desktop before using Docker: its
+whale icon in the taskbar must say it is running.
+
+**macOS.** Install a JDK 21 (`brew install --cask temurin@21`, or SDKMAN!) and Docker Desktop, or another Docker
+runtime such as [Colima](https://github.com/abiosoft/colima). macOS uses the same commands as Linux in the rest of
+this guide.
+
+### Commands in this guide
+
+Most commands are the same on every system. When they differ, the guide shows two versions:
+
+- **Linux and macOS**: run them in a terminal (bash or zsh).
+- **Windows**: run them in PowerShell.
+
+Commands with no label work in both. Always run them from the folder the step says, usually the repository root.
 
 ### Five words you will see everywhere
 
@@ -55,57 +124,80 @@ result looks like. Run every command from the repository root.
 
 **Step 1: download the project.**
 
-```powershell
+```shell
 git clone https://github.com/LazaroDevelop/engaidro.git
 ```
 
-```powershell
+```shell
 cd engaidro
 ```
 
-**Step 2: choose a password for your local NiFi.** NiFi requires at least 12 characters.
+**Step 2: choose a password for your local NiFi.** NiFi requires at least 12 characters. Copy the example file:
+
+Linux and macOS:
+
+```bash
+cp engaidro-sample/.env.example engaidro-sample/.env
+```
+
+Windows:
 
 ```powershell
 Copy-Item engaidro-sample/.env.example engaidro-sample/.env
 ```
 
-Open `engaidro-sample/.env` and replace `change-me-please` with your own password. Both NiFi and the sample read
-this file, so they always agree. Git ignores it, so it is never committed.
+Open `engaidro-sample/.env` in any editor (for example `nano engaidro-sample/.env` in a Linux terminal) and replace
+`change-me-please` with your own password. Both NiFi and the sample read this file, so they always agree. Git
+ignores it, so it is never committed.
 
-**Step 3: start NiFi in Docker.**
+**Step 3: start NiFi in Docker.** On Windows and macOS, start Docker Desktop first; on Linux, the Docker service is
+already running if you followed [Set up your machine](#set-up-your-machine).
 
-```powershell
+```shell
 docker compose -f engaidro-sample/compose.yaml up -d
 ```
 
 The first time, Docker downloads the NiFi image (about 1.3 GB). NiFi then needs about a minute to start. It is
 ready when this command shows `healthy`:
 
-```powershell
+```shell
 docker inspect -f '{{.State.Health.Status}}' engaidro-nifi
 ```
 
 You can now open the NiFi UI at <https://localhost:8443/nifi>. Your browser will warn about the certificate,
 because NiFi created its own. Log in with `admin` and your password.
 
-**Step 4: make the sample trust NiFi's certificate.**
+**Step 4: make the sample trust NiFi's certificate.** The script saves the certificate to
+`engaidro-sample/config/nifi.pem` and prints its fingerprint.
 
-```powershell
-./engaidro-sample/scripts/export-nifi-certificate.ps1
+Linux and macOS (needs `openssl`, which most systems include):
+
+```bash
+./engaidro-sample/scripts/export-nifi-certificate.sh
 ```
 
-On Linux or macOS, run `./engaidro-sample/scripts/export-nifi-certificate.sh` instead. The script saves the
-certificate to `engaidro-sample/config/nifi.pem` and prints its fingerprint.
+Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File engaidro-sample/scripts/export-nifi-certificate.ps1
+```
+
+Windows blocks unsigned scripts by default; `-ExecutionPolicy Bypass` lifts that block only for this one run and
+changes no setting.
 
 **Step 5: build and start the sample.**
 
-```powershell
+```shell
 ./mvnw install -DskipTests
 ```
 
-```powershell
+```shell
 ./mvnw -pl engaidro-sample spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
+
+The first build downloads Maven and every dependency, so it takes a few minutes. On Linux, if `./mvnw` answers
+`Permission denied`, the file lost its executable flag (this happens when you download a ZIP instead of using
+`git clone`); fix it with `chmod +x mvnw engaidro-sample/scripts/*.sh`.
 
 Look for this line in the output. It means EngAidro connected and logged in:
 
@@ -116,6 +208,18 @@ Connected to Apache NiFi 2.13.0 (NifiClient[https://localhost:8443/nifi-api])
 **Step 6: use it.** In the NiFi UI, drag a *Process Group* onto the canvas and give it a name. Then, in another
 terminal:
 
+Linux and macOS:
+
+```bash
+curl http://localhost:8080/api/pipelines
+```
+
+```bash
+curl http://localhost:8080/actuator/health
+```
+
+Windows:
+
 ```powershell
 Invoke-RestMethod http://localhost:8080/api/pipelines
 ```
@@ -125,7 +229,22 @@ Invoke-RestMethod http://localhost:8080/actuator/health
 ```
 
 The first command lists your process group; the second shows NiFi's version and status under `components.nifi`.
-The [sample README](../engaidro-sample/README.md) lists every endpoint, including start and stop.
+To start the group, copy its `id` from the first answer and send a `POST`:
+
+Linux and macOS:
+
+```bash
+curl -i -X POST http://localhost:8080/api/pipelines/<id>/start
+```
+
+Windows:
+
+```powershell
+Invoke-WebRequest -UseBasicParsing -Method Post http://localhost:8080/api/pipelines/<id>/start
+```
+
+The answer is `204 No Content`, and the group shows as running in the NiFi UI. The
+[sample README](../engaidro-sample/README.md) lists every endpoint.
 
 To stop NiFi later, run `docker compose -f engaidro-sample/compose.yaml down`. Your flow and NiFi's certificate are
 kept in a Docker volume; add `-v` to delete them too.
@@ -136,7 +255,7 @@ kept in a Docker volume; add `-v` to delete them too.
 
 EngAidro is not published to Maven Central yet. Until it is, build it once on your machine:
 
-```powershell
+```shell
 ./mvnw install -DskipTests
 ```
 
@@ -145,7 +264,11 @@ on, any project on your machine can use EngAidro as a normal dependency. Run the
 version.
 
 To also run the tests, use `./mvnw install` instead. It takes a few minutes, and the integration tests need Docker
-running.
+running. On Linux they also need your user in the `docker` group (see [Set up your machine](#set-up-your-machine));
+otherwise Testcontainers cannot reach Docker and skips them.
+
+`~/.m2` is your home folder's `.m2` directory: `/home/<you>/.m2` on Linux, `/Users/<you>/.m2` on macOS and
+`C:\Users\<you>\.m2` on Windows.
 
 ---
 
@@ -214,19 +337,26 @@ self-signed, so you have to tell your application to trust it.
 **Step 1: get the certificate.** Pick the case that matches your NiFi:
 
 - **NiFi created its own certificate** (default, typical in development): export it with the script from the
-  repository. Set the host and port of your NiFi:
+  EngAidro repository. Run it from **your application's** folder, so the file lands in its `src/main/resources`,
+  and set the host and port of your NiFi. Replace `../engaidro` with the place where you cloned EngAidro.
 
-  ```powershell
-  ./engaidro-sample/scripts/export-nifi-certificate.ps1 -NifiHost localhost -Port 8443 -OutFile src/main/resources/nifi.pem
+  Linux and macOS:
+
+  ```bash
+  ../engaidro/engaidro-sample/scripts/export-nifi-certificate.sh localhost 8443 src/main/resources/nifi.pem
   ```
 
-  Or with openssl:
+  Windows:
 
   ```powershell
-  openssl s_client -connect localhost:8443 -showcerts
+  powershell -ExecutionPolicy Bypass -File ../engaidro/engaidro-sample/scripts/export-nifi-certificate.ps1 -NifiHost localhost -Port 8443 -OutFile src/main/resources/nifi.pem
   ```
 
-  Then copy the block from `-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----` into `nifi.pem`.
+  Without the script, `openssl` does the same in one line (Linux and macOS):
+
+  ```bash
+  openssl s_client -connect localhost:8443 -servername localhost </dev/null 2>/dev/null | openssl x509 -out src/main/resources/nifi.pem
+  ```
 - **Your organization's certificate authority issued NiFi's certificate**: ask for the authority's certificate in
   PEM format. Trusting it trusts every server it issued certificates for.
 
@@ -322,6 +452,23 @@ Never write a password or token directly in `application.yml`. Two common option
   environment variable `NIFI_PASSWORD`.
 - **The property itself as an environment variable.** Spring Boot maps `ENGAIDRO_AUTH_PASSWORD` to
   `engaidro.auth.password` automatically. This works for every property, which is handy in Docker and Kubernetes.
+
+To set an environment variable for the terminal you start the application from:
+
+Linux and macOS:
+
+```bash
+export NIFI_PASSWORD='your-password'
+```
+
+Windows:
+
+```powershell
+$env:NIFI_PASSWORD = 'your-password'
+```
+
+The variable lasts until you close that terminal. On a Linux server, where the application usually runs as a
+systemd service, put it in the unit's `Environment=` or `EnvironmentFile=` setting instead.
 
 EngAidro never prints passwords or tokens, not even in its own `toString()` output.
 
@@ -607,6 +754,21 @@ explanation, instead of on the first call.
 | `SSL bundle name '...' cannot be found` | `engaidro.ssl.bundle` names a bundle that is not declared | Declare it under `spring.ssl.bundle` |
 | `required a bean of type 'NifiClient' that could not be found` | EngAidro is disabled, or the starter is not a dependency | Check `engaidro.enabled` and your `pom.xml` |
 
+### Problems with your machine
+
+These come from the tools around EngAidro, not from EngAidro itself:
+
+| The message contains | System | Cause | Fix |
+|---|---|---|---|
+| `permission denied while trying to connect to the Docker daemon socket` | Linux | Your user is not in the `docker` group | `sudo usermod -aG docker $USER`, then log out and back in ([Set up your machine](#set-up-your-machine)) |
+| `Cannot connect to the Docker daemon ... Is the docker daemon running?` | Linux | The Docker service is stopped | `sudo systemctl start docker` |
+| `Cannot connect to the Docker daemon` or `docker: command not found` | Windows, macOS | Docker Desktop is not running | Start Docker Desktop and wait until it says it is running |
+| `Could not find a valid Docker environment` (in the tests) | All | Testcontainers cannot reach Docker | Same fixes as the two rows above; the integration tests are skipped until Docker is reachable |
+| `./mvnw: Permission denied` | Linux, macOS | The executable flag was lost, usually after downloading a ZIP | `chmod +x mvnw engaidro-sample/scripts/*.sh` |
+| `running scripts is disabled on this system` | Windows | PowerShell blocks unsigned scripts | Run the script with `powershell -ExecutionPolicy Bypass -File <script>` |
+| `No compiler is provided in this environment` or `release version 21 not supported` | All | Maven runs with an older Java, or a JRE without a compiler | Install a JDK 21 and check `java -version`; on Linux, `sudo update-alternatives --config java` picks the default |
+| `port is already allocated` or `Address already in use` | All | Another program uses port 8443 (NiFi) or 8080 (the sample) | Stop that program, or change the port in `compose.yaml` and `NIFI_WEB_PROXY_HOST` |
+
 ### See what Spring Boot decided
 
 Start your application with `--debug`. Spring Boot then prints a *condition evaluation report* that says, for each
@@ -665,6 +827,14 @@ Create the client once and share it: it is thread-safe and reuses connections.
 
 **Does EngAidro start or install NiFi?**
 No. NiFi runs as its own server. EngAidro connects to it, the same way a database driver connects to a database.
+
+**Does it work on Linux?**
+Yes. EngAidro is plain Java, so it runs wherever Java 21 runs. Linux is in fact the system it is tested on: every
+build on GitHub runs on Ubuntu, integration tests with a real NiFi included. On Linux you need Docker Engine
+only, not Docker Desktop (see [Set up your machine](#set-up-your-machine)).
+
+**Can I use Podman instead of Docker?**
+Probably, through Podman's Docker-compatible socket, but it is not tested. Reports and fixes are welcome.
 
 **Does it work with NiFi 1.x?**
 No. It targets NiFi 2.x, which is what Apache maintains.
