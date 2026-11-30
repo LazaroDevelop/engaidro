@@ -860,6 +860,8 @@ Two techniques in the integration tests:
 | Test-jar | `engaidro-client` publishes `NifiContainer` as a test jar, so other modules reuse it |
 | `Automatic-Module-Name` | Gives each jar a stable Java module name |
 | GitHub Actions | Runs `./mvnw verify`, integration tests included, on every push and pull request |
+| Sources jar | Every module also publishes a `-sources.jar`, so an IDE can show EngAidro's code when you open a class |
+| Publish workflow | When a GitHub release is published, `publish.yml` checks that the tag matches the version (`v0.1.1` for `0.1.1`), runs `./mvnw deploy` with every test, and uploads the parent POM, the client, the auto-configuration and the starter to GitHub Packages. The sample is never published. |
 
 ```mermaid
 flowchart LR
@@ -967,7 +969,7 @@ Ideas open to contributors, with a sketch of how each fits the existing design:
 |---|---|
 | **Testcontainers `@ServiceConnection`** | Implement a `ContainerConnectionDetailsFactory` that returns `NifiConnectionDetails` from a NiFi container. Section 17 already allows it. |
 | **Docker Compose service connection** | Same idea for `spring-boot-docker-compose`: detect the `apache/nifi` service in `compose.yaml` |
-| **Maven Central publishing** | Sources and Javadoc jars, GPG signing, a release profile |
+| **Maven Central publishing** | Javadoc jars, GPG signing and a release profile; sources jars and a publish workflow already exist for GitHub Packages. Removes the GitHub token users need today. |
 | **Parameter contexts** | New `ParameterContextApi`; updates are asynchronous requests in NiFi, so it needs polling |
 | **Queue management** | Inspect and empty connection queues (also asynchronous drop requests) |
 | **Processors** | `ProcessorApi` to start, stop and inspect single processors |
