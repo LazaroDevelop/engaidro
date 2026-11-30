@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-29
+
+No changes to the code or its behavior.
+
+### Added
+
+- Releases are published to [GitHub Packages](https://github.com/LazaroDevelop/engaidro/packages) by a GitHub
+  Actions workflow, so applications can depend on EngAidro without building it. The user guide explains the
+  token and the Maven or Gradle setup it needs.
+- Each module also publishes a `-sources.jar`.
+
 ## [0.1.0] - 2026-11-29
 
 First release. Built and tested against Spring Boot 4.1.2, Java 21 and Apache NiFi 2.13.0.
@@ -44,5 +55,6 @@ First release. Built and tested against Spring Boot 4.1.2, Java 21 and Apache Ni
   architecture decision records.
 - Continuous integration on GitHub Actions, with integration tests against a real NiFi in Docker.
 
-[Unreleased]: https://github.com/LazaroDevelop/engaidro/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/LazaroDevelop/engaidro/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LazaroDevelop/engaidro/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/LazaroDevelop/engaidro/releases/tag/v0.1.0
