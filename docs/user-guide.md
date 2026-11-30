@@ -125,7 +125,7 @@ result looks like. Run every command from the repository root.
 **Step 1: download the project.**
 
 ```shell
-git clone --branch v0.1.0 https://github.com/LazaroDevelop/engaidro.git
+git clone --branch v0.1.1 https://github.com/LazaroDevelop/engaidro.git
 ```
 
 ```shell
@@ -253,17 +253,115 @@ kept in a Docker volume; add `-v` to delete them too.
 
 ## 3. Install EngAidro
 
-EngAidro is not published to Maven Central yet. Until it is, build it once on your machine, from the repository
-you cloned in [section 2](#2-try-it-in-five-minutes-with-the-sample):
+EngAidro is published to [GitHub Packages](https://github.com/LazaroDevelop/engaidro/packages), GitHub's own
+Maven repository. It is not on Maven Central yet. You have two ways to get it:
+
+| Option | When to choose it |
+|---|---|
+| [A. From GitHub Packages](#a-from-github-packages) | You want Maven to download EngAidro like any other dependency |
+| [B. Build it yourself](#b-build-it-yourself) | You do not want a GitHub token, or you want a version that is not released |
+
+### A. From GitHub Packages
+
+GitHub Packages asks for a login before it hands out any file, even for public projects. That is how GitHub
+works, not an EngAidro setting. You do this once per machine.
+
+**Step 1: create a GitHub token that can only read packages.**
+
+1. Sign in to GitHub and open **Settings** > **Developer settings** > **Personal access tokens** >
+   **Tokens (classic)**.
+2. Choose **Generate new token (classic)**.
+3. Give it a name (for example `maven-read-packages`), an expiration date, and tick only **`read:packages`**.
+4. Choose **Generate token** and copy it. GitHub shows it only once.
+
+The token must be a *classic* one: GitHub Packages does not accept fine-grained tokens for Maven. With only
+`read:packages` it cannot change anything in your account.
+
+**Step 2: keep the token in environment variables**, never in a file you commit. Set your GitHub user name and
+the token for the terminal you build from:
+
+Linux and macOS:
+
+```bash
+export GITHUB_USER='your-github-user'
+export GITHUB_TOKEN='the-token-you-copied'
+```
+
+Windows:
+
+```powershell
+$env:GITHUB_USER = 'your-github-user'
+$env:GITHUB_TOKEN = 'the-token-you-copied'
+```
+
+To keep them across terminals, add the two `export` lines to `~/.bashrc` (or `~/.zshrc` on macOS). On Windows,
+run `[Environment]::SetEnvironmentVariable('GITHUB_TOKEN', 'the-token-you-copied', 'User')` once (and the same
+for `GITHUB_USER`), then open a new terminal.
+
+**Step 3: tell Maven how to log in.** Maven reads logins from `~/.m2/settings.xml`. Create the file if it does
+not exist. If it exists, add only the `<server>` element inside its `<servers>`:
+
+```xml
+<settings>
+    <servers>
+        <server>
+            <id>github-engaidro</id>
+            <username>${env.GITHUB_USER}</username>
+            <password>${env.GITHUB_TOKEN}</password>
+        </server>
+    </servers>
+</settings>
+```
+
+`${env.GITHUB_TOKEN}` makes Maven read the token from the environment variable, so the file holds no secret.
+
+**Step 4: tell your project where EngAidro is.** Add this to your application's `pom.xml`, next to
+`<dependencies>`. The `<id>` must be the same as the server's `<id>` in `settings.xml`: that is how Maven knows
+which login to use for this repository.
+
+```xml
+<repositories>
+    <repository>
+        <id>github-engaidro</id>
+        <url>https://maven.pkg.github.com/LazaroDevelop/engaidro</url>
+    </repository>
+</repositories>
+```
+
+Maven still downloads everything else from Maven Central, as before. Only EngAidro comes from GitHub Packages.
+
+Using Gradle? Add the repository with the same credentials:
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven {
+        url = uri("https://maven.pkg.github.com/LazaroDevelop/engaidro")
+        credentials {
+            username = System.getenv("GITHUB_USER")
+            password = System.getenv("GITHUB_TOKEN")
+        }
+    }
+}
+```
+
+If the build later fails with `401 Unauthorized` or `Could not find artifact io.github.lazarodevelop:...`, see
+[Troubleshooting](#problems-with-your-machine).
+
+### B. Build it yourself
+
+Build EngAidro once on your machine, from the repository you cloned in
+[section 2](#2-try-it-in-five-minutes-with-the-sample):
 
 ```shell
 ./mvnw install -DskipTests
 ```
 
 `install` builds every module and copies the jars to your local Maven repository (`~/.m2/repository`). From then
-on, any project on your machine can use EngAidro as a normal dependency.
+on, any project on your machine can use EngAidro as a normal dependency, with no `<repositories>` entry and no
+token.
 
-The `--branch v0.1.0` in `git clone` downloads the released version 0.1.0, which is the version your `pom.xml` will
+The `--branch v0.1.1` in `git clone` downloads the released version 0.1.1, which is the version your `pom.xml` will
 ask for in the next section. Without it you get `develop`, where work in progress lives under a `-SNAPSHOT`
 version. To move to a later release, check out its tag (`git fetch --tags`, then `git checkout v<version>`), run
 `install` again, and change the version in your `pom.xml`. The [releases page](https://github.com/LazaroDevelop/engaidro/releases)
@@ -286,7 +384,7 @@ Add **one** dependency to your application's `pom.xml`:
 <dependency>
     <groupId>io.github.lazarodevelop</groupId>
     <artifactId>engaidro-spring-boot-starter</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 </dependency>
 ```
 
@@ -296,8 +394,9 @@ That single dependency brings in:
 - `engaidro-spring-boot-autoconfigure`, the code that creates the client for you;
 - Spring's `RestClient` and Jackson, if your application did not have them already.
 
-Using Gradle? The equivalent is `implementation("io.github.lazarodevelop:engaidro-spring-boot-starter:0.1.0")`,
-with `mavenLocal()` in your repositories.
+Using Gradle? The equivalent is `implementation("io.github.lazarodevelop:engaidro-spring-boot-starter:0.1.1")`,
+with the GitHub Packages repository from [section 3](#a-from-github-packages), or `mavenLocal()` if you built
+EngAidro yourself.
 
 If you start your application now, it **fails on purpose** and tells you what is missing:
 
@@ -774,6 +873,8 @@ These come from the tools around EngAidro, not from EngAidro itself:
 | `running scripts is disabled on this system` | Windows | PowerShell blocks unsigned scripts | Run the script with `powershell -ExecutionPolicy Bypass -File <script>` |
 | `No compiler is provided in this environment` or `release version 21 not supported` | All | Maven runs with an older Java, or a JRE without a compiler | Install a JDK 21 and check `java -version`; on Linux, `sudo update-alternatives --config java` picks the default |
 | `port is already allocated` or `Address already in use` | All | Another program uses port 8443 (NiFi) or 8080 (the sample) | Stop that program, or change the port in `compose.yaml` and `NIFI_WEB_PROXY_HOST` |
+| `status code: 401` or `Unauthorized` from `maven.pkg.github.com` | All | Maven sent no token, or a wrong one, to GitHub Packages | Check that `GITHUB_USER` and `GITHUB_TOKEN` are set in this terminal (`echo $GITHUB_TOKEN`, or `$env:GITHUB_TOKEN` in PowerShell), that the token is a classic one with `read:packages` and has not expired, and that the `<id>` in `settings.xml` and in `pom.xml` match ([section 3](#a-from-github-packages)) |
+| `Could not find artifact io.github.lazarodevelop:...` | All | Maven did not look in GitHub Packages, or that version was never published | Add the `<repositories>` entry from [section 3](#a-from-github-packages), and check the version on the [packages page](https://github.com/LazaroDevelop/engaidro/packages) |
 
 ### See what Spring Boot decided
 
@@ -797,7 +898,7 @@ instead of the starter:
 <dependency>
     <groupId>io.github.lazarodevelop</groupId>
     <artifactId>engaidro-client</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 </dependency>
 ```
 
