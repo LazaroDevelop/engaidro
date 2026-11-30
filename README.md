@@ -117,30 +117,40 @@ NiFi keeps running on its own. EngAidro only configures, inside your application
 ## Quick start
 
 The [user guide](docs/user-guide.md) covers each step in detail, including how to set up Linux, Windows or macOS
-and how to get NiFi's certificate. These commands are the same in a Linux or macOS terminal and in Windows
-PowerShell.
+and how to get NiFi's certificate.
 
-**1. Install EngAidro locally.** It is not on Maven Central yet:
+**1. Log in to GitHub Packages.** EngAidro is published to
+[GitHub Packages](https://github.com/LazaroDevelop/engaidro/packages), not to Maven Central yet. GitHub asks for
+a login even for public packages: create a classic token with only the `read:packages` scope, put it in the
+`GITHUB_USER` and `GITHUB_TOKEN` environment variables, and add a server to `~/.m2/settings.xml`:
 
-```shell
-git clone --branch v0.1.0 https://github.com/LazaroDevelop/engaidro.git
+```xml
+<server>
+    <id>github-engaidro</id>
+    <username>${env.GITHUB_USER}</username>
+    <password>${env.GITHUB_TOKEN}</password>
+</server>
 ```
 
-```shell
-cd engaidro
-```
+The [user guide](docs/user-guide.md#3-install-engaidro) shows each step, and how to build EngAidro yourself
+instead, with no token.
 
-```shell
-./mvnw install -DskipTests
-```
+**2. Add the repository and the starter** to your application's `pom.xml`:
 
-**2. Add the starter** to your application's `pom.xml`:
+```xml
+<repositories>
+    <repository>
+        <id>github-engaidro</id>
+        <url>https://maven.pkg.github.com/LazaroDevelop/engaidro</url>
+    </repository>
+</repositories>
+```
 
 ```xml
 <dependency>
     <groupId>io.github.lazarodevelop</groupId>
     <artifactId>engaidro-spring-boot-starter</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 </dependency>
 ```
 
@@ -337,7 +347,7 @@ These are open. Pick one, open an issue to discuss it, and send a pull request.
 | Idea | Value |
 |---|---|
 | Testcontainers and Docker Compose service connections | `@ServiceConnection` on a NiFi container configures EngAidro with no properties |
-| Publish to Maven Central | Use EngAidro without building it |
+| Publish to Maven Central | Use EngAidro without a GitHub token |
 | Parameter contexts | Change flow parameters (URLs, credentials) per environment |
 | Queue management | Inspect and empty connection queues |
 | Individual processors | Start, stop and inspect single processors |
